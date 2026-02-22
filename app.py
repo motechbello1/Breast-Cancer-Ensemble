@@ -57,4 +57,5 @@ if file:
             color = "red" if label == "MALIGNANT" else "green"
             
             st.markdown(f"### Diagnosis Prediction: :{color}[{label}]")
+
             st.write(f"Ensemble Confidence: {max(confidence, 1-confidence)*100:.2f}%")
