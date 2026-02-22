@@ -3,24 +3,43 @@ import tensorflow as tf
 import numpy as np
 import joblib
 import cv2
+import os
 from PIL import Image
 
 st.set_page_config(page_title="Breast Cancer AI Dashboard", layout="wide")
 
+# ==========================================
+# 
+# ==========================================
+URL_EFF = "sha256:fb11b54568d044acb9c3faab6a59ef787cb23d25cb8f8e6b1f737885cfc6c2a4"
+URL_DENSE = "sha256:6b50797c50c1b286fe4de271d424a61a632c98b3c5f05f93a7ef131279d6de89"
+URL_RES = "sha256:4750db24847ab48eaa01b69533effcd09ee7959bc1904db767fc89f0e08fd93f"
+# ==========================================
+
 @st.cache_resource
 def load_system():
-    # Notice the paths are now just the file names!
-    m1 = tf.keras.models.load_model('EfficientNet_FULL.keras')
-    m2 = tf.keras.models.load_model('DenseNet_FULL.keras')
-    m3 = tf.keras.models.load_model('ResNet_FULL.keras')
+    st.sidebar.info("Downloading models... This takes a minute on the first run.")
+    
+    # Download files from GitHub Releases
+    path_eff = tf.keras.utils.get_file('EfficientNet_FULL.keras', URL_EFF)
+    path_dense = tf.keras.utils.get_file('DenseNet_FULL.keras', URL_DENSE)
+    path_res = tf.keras.utils.get_file('ResNet_FULL.keras', URL_RES)
+    
+    # Load Models
+    m1 = tf.keras.models.load_model(path_eff)
+    m2 = tf.keras.models.load_model(path_dense)
+    m3 = tf.keras.models.load_model(path_res)
+    
+    # Load Meta-Learner (this reads from your main GitHub repo folder)
     meta = joblib.load('meta_learner.pkl')
+    
     return m1, m2, m3, meta
 
 try:
     m1, m2, m3, meta = load_system()
-    st.sidebar.success("✅ AI Ensemble Loaded Successfully")
+    st.sidebar.success("✅ AI Ensemble Ready")
 except Exception as e:
-    st.sidebar.error("🚨 Error loading models. Check file paths.")
+    st.sidebar.error("🚨 Error loading models. Check the download URLs.")
     st.sidebar.write(e)
 
 # Security Gate
@@ -42,20 +61,24 @@ if file:
     if not is_valid_slide(img_np):
         st.error("🚨 INVALID INPUT: The uploaded image does not appear to be an H&E stained histopathology slide.")
     else:
+        # Preprocessing
         resized = cv2.resize(img_np, (224, 224)) / 255.0
         batch = np.expand_dims(resized, axis=0)
 
         with st.spinner("Ensemble Analysis in Progress..."):
+            # Base Model Predictions
             p1 = m1.predict(batch)[0][0]
             p2 = m2.predict(batch)[0][0]
             p3 = m3.predict(batch)[0][0]
             
+            # Meta-Learner Consensus
             features = np.array([[p1, p2, p3]])
             confidence = meta.predict_proba(features)[0][1]
             
+            # Thresholding
             label = "MALIGNANT" if confidence > 0.5 else "BENIGN"
             color = "red" if label == "MALIGNANT" else "green"
             
+            # Display Results
             st.markdown(f"### Diagnosis Prediction: :{color}[{label}]")
-
             st.write(f"Ensemble Confidence: {max(confidence, 1-confidence)*100:.2f}%")
