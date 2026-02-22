@@ -11,9 +11,9 @@ st.set_page_config(page_title="Breast Cancer AI Dashboard", layout="wide")
 # ==========================================
 # 
 # ==========================================
-URL_EFF = "sha256:fb11b54568d044acb9c3faab6a59ef787cb23d25cb8f8e6b1f737885cfc6c2a4"
-URL_DENSE = "sha256:6b50797c50c1b286fe4de271d424a61a632c98b3c5f05f93a7ef131279d6de89"
-URL_RES = "sha256:4750db24847ab48eaa01b69533effcd09ee7959bc1904db767fc89f0e08fd93f"
+URL_EFF = "https://github.com/motechbello1/breast-cancer-ensemble/releases/download/v1.0/EfficientNet_FULL.keras"
+URL_DENSE = "https://github.com/motechbello1/breast-cancer-ensemble/releases/download/v1.0/DenseNet_FULL.keras"
+URL_RES = "https://github.com/motechbello1/breast-cancer-ensemble/releases/download/v1.0/ResNet_FULL.keras"
 # ==========================================
 
 @st.cache_resource
@@ -82,3 +82,4 @@ if file:
             # Display Results
             st.markdown(f"### Diagnosis Prediction: :{color}[{label}]")
             st.write(f"Ensemble Confidence: {max(confidence, 1-confidence)*100:.2f}%")
+
